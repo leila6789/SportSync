@@ -916,12 +916,32 @@ input:focus-visible {
 }
 
 .ss-matchup,
-.ss-dialog-teams,
 .ss-team-card-head,
 .ss-live-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.ss-dialog-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin: 4px 0 14px;
+}
+
+.ss-dialog-teams > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ss-dialog-teams strong {
+  display: block;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .ss-matchup {
@@ -969,6 +989,12 @@ input:focus-visible {
 .ss-dialog-logo {
   width: 56px;
   height: 56px;
+}
+
+.ss-dialog-logo {
+  display: block;
+  max-width: 56px;
+  max-height: 56px;
 }
 
 .ss-logo-fallback {

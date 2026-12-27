@@ -4,6 +4,7 @@ import {
   fetchGameOdds,
   formatPrice,
   kalshiPageUrl,
+  kalshiSeriesUrl,
   kalshiPrice,
   matchKalshi,
   matchPolymarket,
@@ -142,6 +143,7 @@ test('says odds are not posted when neither site has a matching market', async (
   await expect(fetchGameOdds(heatAtRaptors)).resolves.toEqual({
     quotes: [],
     message: 'Odds are not posted yet.',
+    href: '',
   });
   const called = global.fetch.mock.calls.map(([url]) => String(url));
   expect(called.some((url) => url.includes('series_id=10345'))).toBe(true);
@@ -157,6 +159,20 @@ const jaguars = {
   awayKey: 'nfl:34',
   homeKey: 'nfl:30',
 };
+
+test('links to Kalshi when the live price request is blocked', async () => {
+  expect(kalshiSeriesUrl('KXUNRIVALEDGAME')).toBe('https://kalshi.com/markets/kxunrivaledgame/unrivaled-basketball-game');
+  global.fetch = jest.fn(async () => ({ ok: false, status: 403, json: async () => ({}) }));
+  await expect(fetchGameOdds({
+    ...heatAtRaptors,
+    leagueId: 'unrivaled',
+    id: 'unrivaled-opener',
+  })).resolves.toEqual({
+    quotes: [],
+    message: 'Kalshi prices could not be loaded on this site.',
+    href: 'https://kalshi.com/markets/kxunrivaledgame/unrivaled-basketball-game',
+  });
+});
 
 test('prints a posted win chance and skips ranges', () => {
   const quotes = [
