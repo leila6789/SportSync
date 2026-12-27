@@ -1,8 +1,8 @@
 # SportSync
 
-A sports calendar for NBA, WNBA, MLB, NFL, college football (NCAAF, SEC, and Big Ten), and NHL. Pick leagues and teams, browse the schedule by month, week, or list, then take the games with you.
+A sports calendar for NBA, WNBA, Unrivaled, MLB, NFL, college football (NCAAF, SEC, and Big Ten), and NHL. Pick leagues and teams, browse the schedule by month, week, or list, then take the games with you.
 
-Schedules come from ESPN’s public scoreboard. No account is required.
+Most schedules come from ESPN’s public scoreboard. Unrivaled is not on ESPN, so SportSync keeps a saved snapshot of the league’s published Season 3 schedule, 2026 results, rosters, and standings, then asks TheSportsDB for live scores. No account is required. SportSync is not affiliated with Unrivaled.
 
 ## Run it
 
@@ -21,7 +21,7 @@ npm run build
 ## Use the calendar
 
 - On a fresh visit, search the logo grid and tap the teams you follow. **Show my teams** opens a card for each one. **Not now** leaves the calendar empty until a team is picked. A team you already picked in this browser is restored on the next visit, and the first-run grid stays closed.
-- Turn leagues on or off. **NCAAF** is the full FBS slate. **SEC** and **Big Ten** are those conferences on their own. NBA, WNBA, MLB, NFL, and NHL stay alongside them.
+- Turn leagues on or off. **NCAAF** is the full FBS slate. **SEC** and **Big Ten** are those conferences on their own. NBA, WNBA, Unrivaled, MLB, NFL, and NHL stay alongside them. Open the Unrivaled league menu and choose **League details** for Season 3 clubs, 2026 standings, and source links.
 - **My Teams** shows the next game, the last final score, and the current Polymarket or Kalshi price for each team you follow. **Today**, **Month**, **Week**, and **List** are still there. On a phone, **Today**, **Calendar**, and **My Teams** sit in a bottom tab bar, and a game opens as a bottom sheet.
 - Game rows and the team lists use ESPN logos. A game is colored with the two teams’ ESPN colors.
 - A game in progress shows a red **LIVE** badge and the score. That score refreshes about every 30 seconds.
@@ -75,3 +75,4 @@ Do not commit `.env` or `.env.local`.
 - College football uses that same scoreboard with an ESPN group. `groups=80` is the FBS slate (NCAAF). `groups=8` is the SEC. `groups=5` is the Big Ten. Without a group, ESPN returns only the current week. Requests ask for up to 400 games so a full Saturday slate is not cut off.
 - A game on both the FBS slate and a conference slate is shown once. The conference label wins when that conference is selected.
 - Team pickers read ESPN’s core team API (the public site team list does not allow browser requests). Teams ESPN marks inactive, such as Japan and Nigeria on the WNBA list, are left out, so the WNBA count is the 15 active clubs. College pickers are the programs in that ESPN group.
+- Unrivaled is the eight Season 3 clubs: Breeze, Hive, Laces, Lunar Owls, Mist, Phantom, Rose, and Vinyl. The saved snapshot is dated December 27, 2026, from unrivaled.basketball club schedules, 2026 results, standings, rosters, and 2026 stat leaders. Club badges come from TheSportsDB. TheSportsDB’s free season feed currently returns only a partial slate, so the snapshot remains the schedule of record. March 5, 2027 games are on the calendar with the published matchups and Time TBD. The 1-on-1 tournament is listed by the league without clubs, so those nights are not added as club games. Playoff dates after March 5 were not published on that date. Season 3 stats were still empty. 2026 leaders can name players with the club they played for that season.

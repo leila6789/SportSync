@@ -44,6 +44,7 @@ import {
   teamSnapshot,
   themedLogo,
 } from './schedule';
+import { UNRIVALED_SAVED_ON, unrivaledClub, unrivaledLeagueNotes } from './unrivaled';
 
 const localizer = dateFnsLocalizer({
   format,
@@ -180,7 +181,7 @@ function leagueMenuNeedsSearch(league, count) {
   return league.id === 'ncaaf' || count >= 16;
 }
 
-function LeagueMenu({ league, teams, teamKeys, loading, maxHeight, onToggle }) {
+function LeagueMenu({ league, teams, teamKeys, loading, maxHeight, onToggle, onLeagueDetails }) {
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const visible = teams.filter((team) => (
@@ -206,6 +207,11 @@ function LeagueMenu({ league, teams, teamKeys, loading, maxHeight, onToggle }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+      )}
+      {league.id === 'unrivaled' && onLeagueDetails && (
+        <button type="button" className="ss-text-btn ss-league-details-btn" onClick={onLeagueDetails}>
+          League details
+        </button>
       )}
       <div className="ss-league-menu-list">
         {loading && teams.length === 0 && <p className="ss-menu-note">Loading teams…</p>}
@@ -646,6 +652,19 @@ export default function SportsCalendar() {
         ? 'Loading games…'
         : `${periodEvents.length} ${periodEvents.length === 1 ? 'game' : 'games'}`;
   const calendarOn = view === 'month' || view === 'week' || view === 'list';
+  const nextUnrivaled = useMemo(() => {
+    if (!teamKeys.some((key) => key.startsWith('unrivaled:'))) return null;
+    const now = new Date();
+    return filtered
+      .filter((event) => event.leagueId === 'unrivaled' && event.state !== 'post' && event.start >= now)
+      .sort((a, b) => a.start - b.start)[0] || null;
+  }, [filtered, teamKeys]);
+  const jumpToUnrivaled = nextUnrivaled
+    ? () => {
+      setCursor(nextUnrivaled.start);
+      chooseView(calendarView);
+    }
+    : undefined;
 
   function chooseView(id) {
     setView(id);
@@ -717,7 +736,7 @@ export default function SportsCalendar() {
             </span>
             <div>
               <h1>SportSync</h1>
-              <p>NBA, WNBA, MLB, NFL, NCAAF, SEC, Big Ten, and NHL in one calendar.</p>
+              <p>NBA, WNBA, Unrivaled, MLB, NFL, NCAAF, SEC, Big Ten, and NHL in one calendar.</p>
             </div>
           </div>
           <div className="ss-header-actions">
@@ -804,6 +823,10 @@ export default function SportsCalendar() {
                 loading={teamsLoading}
                 maxHeight={menuMaxHeight}
                 onToggle={pickTeam}
+                onLeagueDetails={() => {
+                  setMenuLeagueId(null);
+                  setDialog({ type: 'unrivaled' });
+                }}
               />
             )}
           </nav>
@@ -869,7 +892,7 @@ export default function SportsCalendar() {
                 })}
                 {leagueIds.length === 0 && <p className="ss-muted">Turn a league on to filter its teams.</p>}
               </div>
-              <p className="ss-attrib">Schedules from ESPN. NCAAF is FBS. SEC and Big Ten are those conference slates.</p>
+              <p className="ss-attrib">Schedules from ESPN. NCAAF is FBS. SEC and Big Ten are those conference slates. Unrivaled uses a saved {UNRIVALED_SAVED_ON} snapshot, with TheSportsDB scores when that feed responds. Not affiliated with Unrivaled.</p>
             </div>
           </aside>
 
@@ -950,6 +973,8 @@ export default function SportsCalendar() {
                 onClearTeams={() => setTeamKeys([])}
                 onShowLeagues={() => setLeagueIds(LEAGUES.map((league) => league.id))}
                 onChoose={() => setPickerOpen(true)}
+                nextUnrivaled={nextUnrivaled}
+                onJumpUnrivaled={jumpToUnrivaled}
               />
             )}
 
@@ -961,6 +986,8 @@ export default function SportsCalendar() {
                   onClearTeams={() => setTeamKeys([])}
                   onShowLeagues={() => setLeagueIds(LEAGUES.map((league) => league.id))}
                   onChoose={() => setPickerOpen(true)}
+                  nextUnrivaled={nextUnrivaled}
+                  onJumpUnrivaled={jumpToUnrivaled}
                 />
               ) : (
                 <MonthBoard
@@ -982,6 +1009,8 @@ export default function SportsCalendar() {
                 onClearTeams={() => setTeamKeys([])}
                 onShowLeagues={() => setLeagueIds(LEAGUES.map((league) => league.id))}
                 onChoose={() => setPickerOpen(true)}
+                nextUnrivaled={nextUnrivaled}
+                onJumpUnrivaled={jumpToUnrivaled}
               />
             )}
 
@@ -994,6 +1023,8 @@ export default function SportsCalendar() {
                     onClearTeams={() => setTeamKeys([])}
                     onShowLeagues={() => setLeagueIds(LEAGUES.map((league) => league.id))}
                     onChoose={() => setPickerOpen(true)}
+                    nextUnrivaled={nextUnrivaled}
+                    onJumpUnrivaled={jumpToUnrivaled}
                   />
                 ) : (
                   <Calendar
@@ -1073,6 +1104,9 @@ export default function SportsCalendar() {
             onDownload={() => handleDownload([dialogEvent], 'event')}
           />
         )}
+        {dialog?.type === 'unrivaled' && (
+          <UnrivaledDialog onClose={() => setDialog(null)} />
+        )}
         {dialog?.type === 'export' && (
           <ExportDialog
             events={exportEvents}
@@ -1097,7 +1131,7 @@ export default function SportsCalendar() {
   );
 }
 
-function EmptyState({ leagueIds, teamKeys, onClearTeams, onShowLeagues, onChoose, today = false }) {
+function EmptyState({ leagueIds, teamKeys, onClearTeams, onShowLeagues, onChoose, today = false, nextUnrivaled, onJumpUnrivaled }) {
   if (!teamKeys.length) {
     return (
       <div className="ss-empty">
@@ -1124,6 +1158,11 @@ function EmptyState({ leagueIds, teamKeys, onClearTeams, onShowLeagues, onChoose
         <button type="button" className="ss-btn" onClick={onShowLeagues}>Show all leagues</button>
       )}
       <button type="button" className="ss-btn" onClick={onClearTeams}>Clear team filters</button>
+      {nextUnrivaled && onJumpUnrivaled && (
+        <button type="button" className="ss-btn" onClick={onJumpUnrivaled}>
+          Open {format(nextUnrivaled.start, 'MMMM yyyy')} for Unrivaled
+        </button>
+      )}
       {leagueIds.length > 0 && <p>Try another month, or turn on another league.</p>}
     </div>
   );
@@ -1144,7 +1183,7 @@ function ScoreLine({ event }) {
   return null;
 }
 
-function ListView({ events, pending, leagueIds, teamKeys, today = false, onOpen, onClearTeams, onShowLeagues, onChoose }) {
+function ListView({ events, pending, leagueIds, teamKeys, today = false, onOpen, onClearTeams, onShowLeagues, onChoose, nextUnrivaled, onJumpUnrivaled }) {
   if (!events.length) {
     if (teamKeys.length && pending) return <p className="ss-muted ss-list-loading">Loading games…</p>;
     return (
@@ -1155,6 +1194,8 @@ function ListView({ events, pending, leagueIds, teamKeys, today = false, onOpen,
         onClearTeams={onClearTeams}
         onShowLeagues={onShowLeagues}
         onChoose={onChoose}
+        nextUnrivaled={nextUnrivaled}
+        onJumpUnrivaled={onJumpUnrivaled}
       />
     );
   }
@@ -1734,13 +1775,136 @@ function EventDialog({ event, onClose, onDownload }) {
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {event.leagueId === 'unrivaled' && (
+          <UnrivaledGameNotes event={event} />
+        )}
         <div className="ss-dialog-actions">
           <a className="ss-btn primary" href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer">
             Add to Google Calendar
           </a>
           <button type="button" className="ss-btn" onClick={onDownload}>Download .ics</button>
+          {event.url && event.leagueId === 'unrivaled' && (
+            <a className="ss-btn" href={event.url} target="_blank" rel="noopener noreferrer">Unrivaled schedule</a>
+          )}
           <button type="button" className="ss-text-btn" onClick={onClose}>Close</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function UnrivaledGameNotes({ event }) {
+  return (
+    <div className="ss-unrivaled-notes">
+      <p className="ss-muted">
+        Saved snapshot from {event.snapshotDate}. SportSync is not affiliated with Unrivaled.
+        {event.liveSource ? ` Score updated from ${event.liveSource}.` : ''}
+      </p>
+      <div className="ss-roster-grid">
+        {[
+          [event.awayTeam, event.awayCoach, event.awayRoster],
+          [event.homeTeam, event.homeCoach, event.homeRoster],
+        ].map(([name, coach, roster]) => (
+          <section key={name}>
+            <h3>{name}</h3>
+            {coach && <p className="ss-muted">Head coach {coach}</p>}
+            <ul>
+              {(roster || []).map((player) => (
+                <li key={player.name}>{player.name} · {player.pos} · {player.height}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function UnrivaledDialog({ onClose }) {
+  const ref = useRef(null);
+  const notes = unrivaledLeagueNotes();
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  const clubName = (id) => unrivaledClub(id)?.name || id;
+  return (
+    <div className="ss-backdrop" onClick={onClose}>
+      <div
+        className="ss-dialog ss-sheet ss-unrivaled-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ss-unrivaled-title"
+        tabIndex={-1}
+        ref={ref}
+        onClick={(click) => click.stopPropagation()}
+      >
+        <div className="ss-sheet-handle" aria-hidden="true" />
+        <p className="ss-kicker">
+          <span className="ss-dot" style={{ background: '#0891b2' }} aria-hidden="true" />
+          Unrivaled
+        </p>
+        <h2 id="ss-unrivaled-title">Season 3 clubs and schedule</h2>
+        <p>
+          Unrivaled is a professional women’s 3-on-3 league founded by Breanna Stewart and Napheesa Collier.
+          Season 3 tips off January 8, 2027. Games are listed from the league’s published club schedules.
+        </p>
+        <p className="ss-muted">
+          Snapshot saved {notes.savedOn}. Live scores are requested from TheSportsDB when that free feed responds.
+          SportSync is not affiliated with Unrivaled.
+        </p>
+        <h3>2026 regular-season standings</h3>
+        <p className="ss-muted">From unrivaled.basketball/standings. Mist BC won the 2026 championship.</p>
+        <div className="ss-table-wrap">
+          <table className="ss-table">
+            <thead>
+              <tr>
+                <th>Club</th>
+                <th>W</th>
+                <th>L</th>
+                <th>PCT</th>
+                <th>DIFF</th>
+              </tr>
+            </thead>
+            <tbody>
+              {notes.standings2026.map((row) => (
+                <tr key={row.club}>
+                  <td>{row.rank}. {clubName(row.club)}</td>
+                  <td>{row.w}</td>
+                  <td>{row.l}</td>
+                  <td>{row.pct}</td>
+                  <td>{row.diff > 0 ? `+${row.diff}` : row.diff}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3>2027 clubs</h3>
+        <ul className="ss-club-list">
+          {notes.clubs.map((club) => (
+            <li key={club.id}>
+              <strong>{club.name}</strong>
+              {' · '}
+              {club.coach}
+              {' · '}
+              {club.roster.map((player) => player.name).join(', ')}
+            </li>
+          ))}
+        </ul>
+        <h3>2026 per-game leaders</h3>
+        <p>Points: {notes.leaders2026.points.map((row) => `${row.player} ${row.value}`).join(', ')}.</p>
+        <p>Rebounds: {notes.leaders2026.rebounds.map((row) => `${row.player} ${row.value}`).join(', ')}.</p>
+        <p>Assists: {notes.leaders2026.assists.map((row) => `${row.player} ${row.value}`).join(', ')}.</p>
+        <p className="ss-muted">
+          Sources:{' '}
+          <a href="https://www.unrivaled.basketball/schedule?season=2027" target="_blank" rel="noopener noreferrer">Season 3 schedule</a>
+          {', '}
+          <a href="https://www.unrivaled.basketball/standings" target="_blank" rel="noopener noreferrer">standings</a>
+          {', '}
+          <a href="https://www.unrivaled.basketball/players" target="_blank" rel="noopener noreferrer">players</a>
+          {', '}
+          <a href="https://www.thesportsdb.com/league/5622-unrivaled-basketball" target="_blank" rel="noopener noreferrer">TheSportsDB</a>.
+        </p>
+        <button type="button" className="ss-text-btn" onClick={onClose}>Close</button>
       </div>
     </div>
   );

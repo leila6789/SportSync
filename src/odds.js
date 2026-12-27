@@ -35,6 +35,7 @@ export const KALSHI_SERIES = {
   ncaaf: 'KXNCAAFGAME',
   sec: 'KXNCAAFGAME',
   bigten: 'KXNCAAFGAME',
+  unrivaled: 'KXUNRIVALEDGAME',
 };
 
 const MONTH_INDEX = {

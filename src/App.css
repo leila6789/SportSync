@@ -452,6 +452,60 @@
   font-size: 11px;
 }
 
+.ss-league-details-btn {
+  display: block;
+  margin: 0 12px 8px;
+}
+
+.ss-unrivaled-dialog h3,
+.ss-unrivaled-notes h3 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+
+.ss-table-wrap {
+  overflow-x: auto;
+}
+
+.ss-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ss-table th,
+.ss-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ss-club-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ss-club-list li {
+  margin: 0 0 8px;
+}
+
+.ss-roster-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ss-roster-grid ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.ss-unrivaled-notes a,
+.ss-unrivaled-dialog a {
+  color: inherit;
+}
+
 .ss-main {
   flex: 1;
   min-width: 0;
@@ -1940,6 +1994,10 @@ input:focus-visible {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
+  }
+
+  .ss-roster-grid {
+    grid-template-columns: 1fr;
   }
 
   .ss-picker h2 {
