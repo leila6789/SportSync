@@ -1,4 +1,10 @@
 import { endOfDay, endOfMonth, endOfWeek, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
+import {
+  fetchUnrivaledMonth,
+  resetUnrivaledCache,
+  unrivaledMonths,
+  unrivaledTeams,
+} from './unrivaled';
 
 /**
  * ESPN public scoreboard. College football needs a group: 80 is FBS, 8 is the SEC,
@@ -81,6 +87,14 @@ export const LEAGUES = [
     color: '#6d28d9',
     durationMs: 2.5 * 60 * 60 * 1000,
   },
+  {
+    id: 'unrivaled',
+    name: 'Unrivaled',
+    fullName: 'Unrivaled',
+    path: '',
+    color: '#0891b2',
+    durationMs: 90 * 60 * 1000,
+  },
 ];
 
 const monthCache = new Map();
@@ -91,6 +105,7 @@ export function resetScheduleCache() {
   monthCache.clear();
   jsonCache.clear();
   inactiveTeamKeys.clear();
+  resetUnrivaledCache();
 }
 
 /** Team ids ESPN marked isActive:false during the latest roster load. */
@@ -541,6 +556,7 @@ export function monthsFromEspnCalendar(calendar) {
 }
 
 export async function fetchPublishedMonths(league, now = new Date()) {
+  if (league.id === 'unrivaled') return unrivaledMonths();
   const years = [undefined, now.getFullYear() + 1];
   const lists = [];
   for (const year of years) {
@@ -596,6 +612,7 @@ export function teamSnapshot(teamKey, events, now = new Date()) {
 }
 
 async function loadLeagueMonth(league, year, month) {
+  if (league.id === 'unrivaled') return fetchUnrivaledMonth(league, year, month);
   const data = await fetchJson(scoreboardMonthUrl(league, year, month));
   return normalizeEvents(league, data);
 }
@@ -616,6 +633,13 @@ export function fetchLeagueMonth(league, year, month) {
 export function refreshLeagueMonth(league, year, month) {
   const key = `${league.id}:${year}-${month}`;
   monthCache.delete(key);
+  if (league.id === 'unrivaled') {
+    resetUnrivaledCache();
+    return fetchUnrivaledMonth(league, year, month, { force: true }).then((events) => {
+      monthCache.set(key, Promise.resolve(events));
+      return events;
+    });
+  }
   jsonCache.delete(scoreboardMonthUrl(league, year, month));
   return fetchLeagueMonth(league, year, month);
 }
@@ -670,6 +694,7 @@ async function teamsFromRefs(league, refs) {
 }
 
 export async function fetchLeagueTeams(league, now = new Date()) {
+  if (league.id === 'unrivaled') return unrivaledTeams();
   if (!league.group) {
     const data = await fetchJson(coreTeamsUrl(league));
     if (data?.sports) return normalizeTeams(league, data);

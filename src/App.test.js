@@ -56,6 +56,9 @@ beforeEach(() => {
       }
       return jsonResponse([]);
     }
+    if (href.includes('thesportsdb.com')) {
+      return jsonResponse({ events: [] });
+    }
     if (href.includes('kalshi.com')) {
       if (href.includes('series_ticker=KXNBAGAME')) {
         return jsonResponse({
@@ -339,6 +342,7 @@ test('starts empty until a team is picked, then exports that team', async () => 
   expect(screen.getByRole('button', { name: 'SEC', pressed: true })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Big Ten', pressed: true })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'WNBA', pressed: true })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Unrivaled', pressed: true })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'NBA', pressed: true })).toBeInTheDocument();
   expect(screen.getByText('Pick a team to see its games.')).toBeInTheDocument();
   const exports = exportButtons();
@@ -989,4 +993,39 @@ test('follows the system theme until the toggle overrides it', async () => {
     window.matchMedia = original;
     document.documentElement.removeAttribute('data-theme');
   }
+});
+
+test('follows an Unrivaled club, shows the saved opener, and opens league details', async () => {
+  localStorage.setItem('sportsync.filters.v2', JSON.stringify({
+    leagueIds: ['nba', 'wnba', 'mlb', 'nfl', 'ncaaf', 'sec', 'bigten', 'nhl', 'unrivaled'],
+    teamKeys: [],
+  }));
+  render(<App />);
+  expect(screen.getByText('Pick a team to see its games.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Unrivaled', pressed: true }));
+  const menu = await screen.findByRole('region', { name: 'Unrivaled teams' });
+  expect(within(menu).getByRole('checkbox', { name: 'Mist BC' })).toBeInTheDocument();
+  await userEvent.click(within(menu).getByRole('button', { name: 'League details' }));
+  expect(await screen.findByRole('heading', { name: 'Season 3 clubs and schedule' })).toBeInTheDocument();
+  expect(screen.getByText(/Snapshot saved 2026-12-27/)).toBeInTheDocument();
+  expect(screen.getByText(/SportSync is not affiliated with Unrivaled/)).toBeInTheDocument();
+  expect(screen.getByText(/Breanna Stewart and Napheesa Collier/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Unrivaled', pressed: true }));
+  const reopen = await screen.findByRole('region', { name: 'Unrivaled teams' });
+  await userEvent.click(within(reopen).getByRole('checkbox', { name: 'Mist BC' }));
+  await userEvent.click(screen.getByRole('button', { name: 'List' }));
+  const jump = await screen.findByRole('button', { name: /Open January 2027 for Unrivaled/ });
+  await userEvent.click(jump);
+  expect(await screen.findByText('Phantom BC at Mist BC')).toBeInTheDocument();
+  expect(screen.getByText('Vinyl BC at Mist BC')).toBeInTheDocument();
+  expect(screen.queryByText('Vinyl BC at Breeze BC')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Phantom BC at Mist BC' }));
+  expect(await screen.findByText('TD Garden, Boston, MA')).toBeInTheDocument();
+  expect(screen.getByText(/Head coach Zach O'Brien/)).toBeInTheDocument();
+  expect(screen.getByText(/Breanna Stewart · F · 6-4/)).toBeInTheDocument();
+  expect(screen.getByText(/Saved snapshot from 2026-12-27/)).toBeInTheDocument();
+  const calendarLinks = screen.getAllByRole('link', { name: 'Add to Google Calendar' });
+  expect(calendarLinks.some((link) => link.getAttribute('href').includes('Phantom'))).toBe(true);
 });

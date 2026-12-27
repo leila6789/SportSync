@@ -52,7 +52,8 @@ beforeEach(() => {
 });
 
 test('includes college football with the pro leagues', () => {
-  expect(LEAGUES.map((league) => league.id)).toEqual(['nba', 'wnba', 'mlb', 'nfl', 'ncaaf', 'sec', 'bigten', 'nhl']);
+  expect(LEAGUES.map((league) => league.id)).toEqual(['nba', 'wnba', 'mlb', 'nfl', 'ncaaf', 'sec', 'bigten', 'nhl', 'unrivaled']);
+  expect(LEAGUES.find((league) => league.id === 'unrivaled').color).toBe('#0891b2');
   expect(LEAGUES.find((league) => league.id === 'wnba').name).toBe('WNBA');
   expect(scoreboardMonthUrl(LEAGUES.find((league) => league.id === 'wnba'), 2026, 5))
     .toBe('https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/scoreboard?dates=202605&limit=400');
