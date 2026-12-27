@@ -1278,10 +1278,10 @@ function OddsSummary({ event, teamKey }) {
   const [state, setState] = useState({ loading: true, quotes: [], message: '' });
   useEffect(() => {
     let cancel = false;
-    setState({ loading: true, quotes: [], message: '' });
+    setState({ loading: true, quotes: [], message: '', href: '' });
     loadGameOdds(event).then((result) => {
       if (cancel) return;
-      setState({ loading: false, quotes: result.quotes, message: result.message });
+      setState({ loading: false, quotes: result.quotes, message: result.message, href: result.href || '' });
     });
     return () => {
       cancel = true;
@@ -1313,7 +1313,17 @@ function OddsSummary({ event, teamKey }) {
           })}
         </p>
       ))}
-      {!state.loading && !state.quotes.length && <p className="ss-muted">{state.message}</p>}
+      {!state.loading && !state.quotes.length && (
+        <p className="ss-muted">
+          {state.message}
+          {state.href ? (
+            <>
+              {' '}
+              <a href={state.href} target="_blank" rel="noopener noreferrer">View on Kalshi</a>
+            </>
+          ) : null}
+        </p>
+      )}
     </div>
   );
 }
@@ -1678,14 +1688,14 @@ function TeamPicker({ teams, teamsLoading, teamKeys, onToggle, onSkip, onContinu
 }
 
 function GameOdds({ event }) {
-  const [state, setState] = useState({ loading: true, quotes: [], message: '' });
+  const [state, setState] = useState({ loading: true, quotes: [], message: '', href: '' });
 
   useEffect(() => {
     let cancel = false;
-    setState({ loading: true, quotes: [], message: '' });
+    setState({ loading: true, quotes: [], message: '', href: '' });
     loadGameOdds(event).then((result) => {
       if (cancel) return;
-      setState({ loading: false, quotes: result.quotes, message: result.message });
+      setState({ loading: false, quotes: result.quotes, message: result.message, href: result.href || '' });
     });
     return () => {
       cancel = true;
@@ -1713,7 +1723,17 @@ function GameOdds({ event }) {
           </ul>
         </div>
       ))}
-      {!state.loading && !state.quotes.length && <p>{state.message}</p>}
+      {!state.loading && !state.quotes.length && (
+        <p>
+          {state.message}
+          {state.href ? (
+            <>
+              {' '}
+              <a href={state.href} target="_blank" rel="noopener noreferrer">View on Kalshi</a>
+            </>
+          ) : null}
+        </p>
+      )}
     </section>
   );
 }

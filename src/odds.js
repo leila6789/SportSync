@@ -196,7 +196,16 @@ const KALSHI_EVENT_PATH = {
   KXNBAGAME: 'professional-basketball-game',
   KXWNBAGAME: 'womens-pro-basketball-game',
   KXNHLGAME: 'nhl-game',
+  KXUNRIVALEDGAME: 'unrivaled-basketball-game',
 };
+
+/** Public Kalshi series page. Used when the live price request cannot be read. */
+export function kalshiSeriesUrl(series) {
+  const ticker = String(series || '').trim();
+  const path = KALSHI_EVENT_PATH[ticker];
+  if (!path) return '';
+  return `https://kalshi.com/markets/${ticker.toLowerCase()}/${path}`;
+}
 
 export function kalshiPageUrl(eventTicker) {
   const ticker = String(eventTicker || '').trim();
@@ -430,7 +439,13 @@ export async function fetchGameOdds(game) {
   const quotes = [];
   if (polymarket) quotes.push({ source: 'Polymarket', sides: polymarket });
   if (kalshi) quotes.push({ source: 'Kalshi', sides: kalshi });
-  if (quotes.length) return { quotes, message: '' };
-  if (!sawResponse && failures) return { quotes: [], message: 'Odds could not be loaded.' };
-  return { quotes: [], message: 'Odds are not posted yet.' };
+  if (quotes.length) return { quotes, message: '', href: '' };
+  if (!sawResponse && failures) {
+    return {
+      quotes: [],
+      message: 'Kalshi prices could not be loaded on this site.',
+      href: kalshiSeriesUrl(kalshiSeries),
+    };
+  }
+  return { quotes: [], message: 'Odds are not posted yet.', href: '' };
 }
